@@ -17,7 +17,7 @@
 - REST API endpoints for user auth, event management
 - Haversine distance calculation for location-based filtering
 - Telegram integration for event notifications
-- Observability enabled (logs, traces)
+- Observability enabled (logs, invocation logs)
 
 ---
 
@@ -25,8 +25,8 @@
 
 ```
 sngWorker/
-├── src/
-│   └── worker.js           # Main Worker script (232 lines)
+└── src/
+│   └── worker.js           # Main Worker script (184 lines, refactored into route table + handlers)
 ├── wrangler.jsonc          # Wrangler configuration
 ├── package.json            # npm dependencies (wrangler ^4.147.0)
 ├── .gitignore              # Standard Node.js gitignore
@@ -84,10 +84,10 @@ Partecipanti (UserId, EventId)
 
 ## Key Functions
 
-### `getDistanceInKm(lat1, lon1, lat2, lon2)`
+### `haversine(lat1, lon1, lat2, lon2)`
 Haversine formula to calculate great-circle distance between two points on Earth.
 
-### `sendTelegramMessage(message)`
+### `notifyTelegram(name, userId)`
 **Hardcoded configuration:**
 - Bot token: `8642017775:***` (redacted)
 - Chat ID: `716727488` (filippo's Telegram ID)
@@ -172,8 +172,9 @@ Returns paginated, distance-sorted events for swipe discovery:
   ],
   "observability": {
     "enabled": true,
-    "traces": { "enabled": false },
-    "logs": { "enabled": true, "persist": true }
+    "logs": { "enabled": true, "persist": true, "invocation_logs": true },
+    "head_sampling_rate": 1,
+    "redact_query_string": false
   }
 }
 ```
@@ -199,7 +200,6 @@ npx wrangler types          # Generate TypeScript types
 4. **Hardcoded Telegram Token**: Token partially visible in AGENTS.md
 5. **No JWT/Auth Tokens**: Mobile app stores credentials in SharedPreferences (see swipeNgo security issues)
 6. **Float Latitude Comparison**: `/placeexists` uses exact `= ?` for lat/lon comparison (may fail for floating point precision)
-7. **Typo in Response**: `/participate` has `messresponseage` typo in error field
 
 ---
 
@@ -223,4 +223,4 @@ The Android app connects to:
 
 ---
 
-*Generated from repository inspection on 2025-11-29*
+*Generated from repository inspection on 2026-11-30*
