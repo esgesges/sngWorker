@@ -43,8 +43,9 @@ sngWorker/
 
 **User table**
 ```sql
-user (id, nome, cognome, password, email)
+User (Id, nome, cognome, email, password, profile_pic)
 ```
+`profile_pic` holds the R2 object key (`users/<Id>`), added 2026-12-18.
 
 **Evento table (Events)**
 ```sql
@@ -56,7 +57,7 @@ Evento (id, name, lat, lon, desc, date, time, userId)
 Partecipanti (UserId, EventId)
 ```
 
-**Binding**: `DB` → D1 database `91247615-60f3-49ae-b477-3b55a88b7d1b`
+**Bindings**: `DB` → D1 database `placesdb` (`91247615-60f3-49ae-b477-3b55a88b7d1b`); `PROFILE_PICS` → R2 bucket `swipengo-profile-pics` (profile pictures; requires R2 enabled on the account).
 
 ---
 

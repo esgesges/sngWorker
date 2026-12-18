@@ -25,5 +25,11 @@
       "binding": "DB",
       "database_id": "91247615-60f3-49ae-b477-3b55a88b7d1b"
     }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PROFILE_PICS",
+      "bucket_name": "swipengo-profile-pics"
+    }
   ]
 }

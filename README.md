@@ -69,6 +69,8 @@ Partecipanti (UserId, EventId)
 | GET | `/users` | — | All users array |
 | POST | `/signup` | `{name, surname, password, email}` | `{userid, error}` |
 | POST | `/login` | `{nome, password}` | `{userId}` or 404 |
+| POST | `/uploadprofilepic` | multipart: `userId` (text) + `photo` (image file, ≤2MB) | `{response}` / `{error}` |
+| GET | `/profilepic/:userId` | — | JPEG image from R2 (404 if none) |
 
 ### Event Endpoints
 

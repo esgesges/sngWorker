@@ -163,6 +163,51 @@ async function getRecommended(env, request) {
   return Response.json({ places: sorted.slice(start, start + pageSize) }, { status: 200 });
 }
 
+// --- Profile pictures (R2-backed) ---
+const MAX_PIC_BYTES = 2 * 1024 * 1024;
+
+async function uploadProfilePic(env, request) {
+  let form;
+  try { form = await request.formData(); }
+  catch { return badRequest({ error: 'Expected multipart/form-data' }); }
+
+  const userId = form.get('userId');
+  const photo = form.get('photo');
+  if (!userId || !(photo instanceof File)) {
+    return badRequest({ error: 'Missing userId or photo' });
+  }
+  if (!photo.type || !photo.type.startsWith('image/')) {
+    return Response.json({ error: 'Only image uploads allowed' }, { status: 400 });
+  }
+  if (photo.size > MAX_PIC_BYTES) {
+    return Response.json({ error: 'Image too large (max 2MB)' }, { status: 400 });
+  }
+  try {
+    const key = `users/${userId}`;
+    await env.PROFILE_PICS.put(key, await photo.arrayBuffer(), {
+      httpMetadata: { contentType: photo.type }
+    });
+    // Verified against live D1 (placesdb) 2026-12-18: table "User" (Id, nome, cognome, email, password, profile_pic)
+    await env.DB
+      .prepare('UPDATE "User" SET profile_pic = ? WHERE id = ?')
+      .bind(key, userId).run();
+    return Response.json({ response: 'Profile picture saved' }, { status: 200 });
+  } catch (err) {
+    return Response.json({ error: err.message }, { status: 500 });
+  }
+}
+
+async function getProfilePic(env, userId) {
+  const obj = await env.PROFILE_PICS.get(`users/${userId}`);
+  if (!obj) return new Response('Not Found', { status: 404 });
+  return new Response(obj.body, {
+    headers: {
+      'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg',
+      'Cache-Control': 'public, max-age=3600'
+    }
+  });
+}
+
 // --- Router ---
 const routes = {
   'GET /users': getUsers,
@@ -173,12 +218,21 @@ const routes = {
   'POST /participate': participate,
   'POST /placeexists': placeExists,
   'POST /getrecommended': getRecommended,
+  'POST /uploadprofilepic': uploadProfilePic,
 };
+
+const PIC_ROUTE = /^\/profilepic\/(\d+)$/;
 
 export default {
   async fetch(request, env) {
-    const route = `${request.method} ${new URL(request.url).pathname}`;
+    const url = new URL(request.url);
+    const route = `${request.method} ${url.pathname}`;
     const handler = routes[route];
-    return handler ? handler(env, request) : new Response('Not Found', { status: 404 });
+    if (handler) return handler(env, request);
+
+    const picMatch = url.pathname.match(PIC_ROUTE);
+    if (picMatch && request.method === 'GET') return getProfilePic(env, picMatch[1]);
+
+    return new Response('Not Found', { status: 404 });
   }
 };

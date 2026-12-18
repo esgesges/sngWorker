@@ -60,3 +60,11 @@ If the application uses Durable Objects or Workflows, refer to the relevant best
 
 - Durable Objects: https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/
 - Workflows: https://developers.cloudflare.com/workflows/build/rules-of-workflows/
+
+## swipeNgo project notes
+
+- This worker backs the swipeNgo Android app (`/home/hermes/swipeNgo`). API changes must be made in both repos together; keep the app's `PlaceApiService.kt` in sync.
+- D1 database is named `placesdb` (binding `DB`), not "sngworker-db". Tables: `User`, `Evento`, `Partecipanti`. `User.profile_pic` (TEXT, added 2026-12-18) stores an R2 object key.
+- R2: bucket `swipengo-profile-pics`, binding `PROFILE_PICS`, keys `users/<userId>` (JPEG). Routes: `POST /uploadprofilepic` (multipart, ≤2MB, image/*) and `GET /profilepic/:userId`.
+- Deploy: `CLOUDFLARE_API_TOKEN` from `~/.secrets/cf-api-token` (600), then `npx wrangler deploy`. R2 must be enabled on the account first (Dashboard → R2) or deploy fails with code 10085.
+- App session: login caches `userId` in SharedPreferences; profile pictures are fetched by `GET /profilepic/<userId>` directly (no URL column needed by the app).
