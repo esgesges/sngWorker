@@ -52,11 +52,12 @@ async function login(env, request) {
   const { nome, password } = await request.json();
   if (!nome || !password) return badRequest({ userid: null, error: 'Missing required fields' });
   try {
+    // Return the full user row: the app's LoginResponse expects nome/cognome/email/userId
     const row = await env.DB
-      .prepare('SELECT id FROM User WHERE nome = ? AND password = ?')
+      .prepare('SELECT Id, nome, cognome, email FROM User WHERE nome = ? AND password = ?')
       .bind(nome, password).first();
     return row
-      ? Response.json({ userId: row.Id }, { status: 200 })
+      ? Response.json({ userId: row.Id, nome: row.nome, cognome: row.cognome, email: row.email }, { status: 200 })
       : Response.json({ userid: null }, { status: 404 });
   } catch (err) {
     return Response.json({ userid: null, error: err.message }, { status: 500 });
