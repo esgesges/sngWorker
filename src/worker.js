@@ -209,11 +209,27 @@ async function getProfilePic(env, userId) {
   });
 }
 
+async function getUserInfo(env, request) {
+  const { userId } = await request.json();
+  if (userId == null) return badRequest({ error: 'Missing required fields' });
+  try {
+    const row = await env.DB
+      .prepare('SELECT nome, cognome, email FROM User WHERE id = ?')
+      .bind(userId).first();
+    return row
+      ? Response.json(row, { status: 200 })
+      : Response.json({ error: 'User not found' }, { status: 404 });
+  } catch (err) {
+    return Response.json({ error: err.message }, { status: 500 });
+  }
+}
+
 // --- Router ---
 const routes = {
   'GET /users': getUsers,
   'POST /signup': signup,
   'POST /login': login,
+  'POST /getuserinfo': getUserInfo,
   'GET /events': getEvents,
   'POST /addevent': addEvent,
   'POST /participate': participate,
